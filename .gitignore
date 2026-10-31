@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+target/
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# IDE / Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*.DS_Store
+*.iml
+
+# Environment and Secrets
+.env
+.env.local
+*.log
+
+# Storage
+storage/uploads/
+storage/nexus-uploads/
+
+# Build artifacts
+frontend/dist/
+frontend/dist-ssr/
+backend/target/
+ai-service/__pycache__/
+ai-service/.pytest_cache/

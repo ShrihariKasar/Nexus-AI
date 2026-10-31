@@ -1,0 +1,73 @@
+server:
+  port: 8080
+  error:
+    include-message: always
+    include-binding-errors: always
+
+spring:
+  application:
+    name: nexus-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:nexus}}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:nexuspassword}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 15
+      minimum-idle: 3
+      idle-timeout: 30000
+      max-lifetime: 1800000
+      connection-timeout: 20000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+# Nexus SaaS Platform Properties
+nexus:
+  jwt:
+    secret: ${JWT_SECRET:nexusSecretKeyForJwtSigningMustBeAtLeast256BitsLongForHmacSha256SecurityNexusRAG2026}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000} # 24 Hours
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000} # 7 Days
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-1.5-flash}
+    embedding-model: ${GEMINI_EMBEDDING_MODEL:text-embedding-004}
+    embedding-dimension: ${EMBEDDING_DIMENSION:768}
+    api-url: https://generativelanguage.googleapis.com/v1beta
+  ai-service:
+    url: ${AI_SERVICE_URL:http://localhost:8000}
+    timeout-seconds: 120
+  storage:
+    type: ${STORAGE_TYPE:local} # minio, s3, or local
+    endpoint: ${STORAGE_ENDPOINT:http://localhost:9000}
+    access-key: ${STORAGE_ACCESS_KEY:nexusadmin}
+    secret-key: ${STORAGE_SECRET_KEY:nexusadmin123}
+    bucket-name: ${STORAGE_BUCKET_NAME:nexus-documents}
+    region: ${STORAGE_REGION:us-east-1}
+    local-path: ./storage/nexus-uploads
+  cors:
+    allowed-origins: ${FRONTEND_URL:http://localhost:5173},http://localhost:3000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
