@@ -1,33 +1,62 @@
-# Dependencies
-node_modules/
-target/
-__pycache__/
-*.py[cod]
-*$py.class
-.venv/
-venv/
-env/
+# ============================================================================
+# NEXUS – .gitignore
+# ============================================================================
 
-# IDE / Editor
+# ── Environment & Secrets ─────────────────────────────────────────────────────
+.env
+*.env.local
+*.env.production
+
+# ── Java / Maven ──────────────────────────────────────────────────────────────
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+*.class
+*.jar
+*.war
+
+# ── Python ────────────────────────────────────────────────────────────────────
+ai-service/__pycache__/
+ai-service/**/__pycache__/
+ai-service/*.pyc
+ai-service/.venv/
+ai-service/venv/
+ai-service/.pytest_cache/
+ai-service/dist/
+ai-service/build/
+ai-service/*.egg-info/
+
+# ── Node / Frontend ───────────────────────────────────────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+
+# ── Storage & Docker Volumes ──────────────────────────────────────────────────
+storage/
+docker-volumes/
+*.sql.bak
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
 .idea/
+*.iml
 .vscode/
 *.swp
-*.swo
-*.DS_Store
-*.iml
 
-# Environment and Secrets
-.env
-.env.local
-*.log
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
 
-# Storage
-storage/uploads/
-storage/nexus-uploads/
-
-# Build artifacts
-frontend/dist/
-frontend/dist-ssr/
-backend/target/
-ai-service/__pycache__/
-ai-service/.pytest_cache/
+# ── AI Agent / GSD Tooling ────────────────────────────────────────────────────
+.agent/
+.agents/
+.gemini/
+.gsd/
+adapters/
+GSD-STYLE.md
+PROJECT_RULES.md
+VERSION
+model_capabilities.yaml
+DEVELOPMENT_STATUS.md
+frontend/DEVELOPMENT_STATUS.md

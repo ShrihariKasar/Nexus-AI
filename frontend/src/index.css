@@ -1,0 +1,405 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Brand colors */
+  --color-primary: #635BDB;
+  --color-primary-hover: #5248C7;
+  --color-secondary: #8B5CF6;
+  --color-secondary-hover: #7C3AED;
+  --color-accent: #38BDF8;
+  --color-accent-hover: #0EA5E9;
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-error: #EF4444;
+
+  /* Dark theme surfaces */
+  --color-dark-bg: #0B1020;
+  --color-dark-sidebar: #10172A;
+  --color-dark-card: #151E32;
+  --color-dark-elevated: #1C2740;
+  --color-dark-border: #29344B;
+  --color-dark-text: #F1F5F9;
+  --color-dark-muted: #94A3B8;
+
+  /* Light theme surfaces */
+  --color-light-bg: #F8FAFC;
+  --color-light-sidebar: #FFFFFF;
+  --color-light-card: #FFFFFF;
+  --color-light-elevated: #F1F5F9;
+  --color-light-border: #E2E8F0;
+  --color-light-text: #172033;
+  --color-light-muted: #64748B;
+
+  /* Fonts */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Border radius */
+  --radius-card: 12px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+
+  /* Shadows - restrained, subtle, clean */
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.08);
+  --shadow-elevated: 0 4px 14px 0 rgba(0, 0, 0, 0.12);
+  --shadow-glow: 0 0 20px rgba(99, 91, 219, 0.22);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .subtle-grid {
+    background-image: linear-gradient(to right, rgba(99, 91, 219, 0.04) 1px, transparent 1px),
+                      linear-gradient(to bottom, rgba(99, 91, 219, 0.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: var(--color-dark-border);
+    border-radius: 9999px;
+  }
+
+  /* Subtle ambient lighting for hero section */
+  @keyframes ambient-drift {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 0.45;
+    }
+    50% {
+      transform: translate3d(30px, -20px, 0) scale(1.08);
+      opacity: 0.65;
+    }
+  }
+
+  @keyframes ambient-drift-secondary {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) scale(1.05);
+      opacity: 0.35;
+    }
+    50% {
+      transform: translate3d(-35px, 25px, 0) scale(0.95);
+      opacity: 0.55;
+    }
+  }
+
+  .ambient-glow-primary {
+    animation: ambient-drift 22s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .ambient-glow-secondary {
+    animation: ambient-drift-secondary 26s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  @keyframes typing-dot {
+    0%, 80%, 100% {
+      transform: scale(0.7);
+      opacity: 0.4;
+    }
+    40% {
+      transform: scale(1.1);
+      opacity: 1;
+    }
+  }
+
+  .typing-dot-1 {
+    animation: typing-dot 1.2s infinite ease-in-out 0s;
+  }
+  .typing-dot-2 {
+    animation: typing-dot 1.2s infinite ease-in-out 0.2s;
+  }
+  .typing-dot-3 {
+    animation: typing-dot 1.2s infinite ease-in-out 0.4s;
+  }
+
+  @keyframes border-breathe {
+    0%, 100% {
+      border-color: rgba(99, 91, 219, 0.25);
+      box-shadow: 0 4px 20px -2px rgba(11, 16, 32, 0.4), 0 0 16px -3px rgba(99, 91, 219, 0.12);
+    }
+    50% {
+      border-color: rgba(139, 92, 246, 0.45);
+      box-shadow: 0 4px 24px -2px rgba(11, 16, 32, 0.5), 0 0 28px -1px rgba(99, 91, 219, 0.22);
+    }
+  }
+
+  .preview-frame-breathe {
+    animation: border-breathe 8s ease-in-out infinite;
+  }
+
+  /* Nexus Knowledge Loader Keyframes */
+  @keyframes nexus-node-illuminate {
+    0%, 100% {
+      transform: scale(0.85);
+      opacity: 0.35;
+      filter: drop-shadow(0 0 0px transparent);
+    }
+    50% {
+      transform: scale(1.3);
+      opacity: 1;
+      filter: drop-shadow(0 0 8px rgba(129, 140, 248, 0.8));
+    }
+  }
+
+  @keyframes nexus-line-flow {
+    0% {
+      stroke-dashoffset: 60;
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 0.85;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0.25;
+    }
+  }
+
+  @keyframes nexus-symbol-breathe {
+    0%, 100% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 10px rgba(99, 91, 219, 0.25));
+    }
+    50% {
+      transform: scale(1.05);
+      filter: drop-shadow(0 0 22px rgba(139, 92, 246, 0.55));
+    }
+  }
+
+  @keyframes nexus-top-progress {
+    0% {
+      transform: translateX(-100%);
+    }
+    50% {
+      transform: translateX(0%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes doc-extract-scan {
+    0%, 100% {
+      transform: translateY(0);
+      opacity: 0.4;
+    }
+    50% {
+      transform: translateY(14px);
+      opacity: 0.9;
+    }
+  }
+
+  .nexus-node-0 { animation: nexus-node-illuminate 2.4s ease-in-out infinite 0.0s; }
+  .nexus-node-1 { animation: nexus-node-illuminate 2.4s ease-in-out infinite 0.4s; }
+  .nexus-node-2 { animation: nexus-node-illuminate 2.4s ease-in-out infinite 0.8s; }
+  .nexus-node-3 { animation: nexus-node-illuminate 2.4s ease-in-out infinite 1.2s; }
+  .nexus-node-4 { animation: nexus-node-illuminate 2.4s ease-in-out infinite 1.6s; }
+  .nexus-node-5 { animation: nexus-node-illuminate 2.4s ease-in-out infinite 2.0s; }
+
+  .nexus-pulse-line {
+    stroke-dasharray: 8 16;
+    animation: nexus-line-flow 2.8s linear infinite;
+  }
+
+  .nexus-center-symbol {
+    animation: nexus-symbol-breathe 3.5s ease-in-out infinite;
+    transform-origin: center;
+  }
+
+  .nexus-progress-bar {
+    animation: nexus-top-progress 1.6s ease-in-out infinite;
+  }
+
+  .doc-scanner-line {
+    animation: doc-extract-scan 1.8s ease-in-out infinite;
+  }
+
+  /* Line drawing animation for the N symbol */
+  @keyframes nexus-draw-n {
+    0% {
+      stroke-dashoffset: 260;
+      opacity: 0.2;
+    }
+    45% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    85%, 100% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+  }
+
+  /* Flowing search vector particles */
+  @keyframes search-particle-flow {
+    0% {
+      transform: translateX(-40px);
+      opacity: 0;
+    }
+    25% {
+      opacity: 1;
+    }
+    75% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(180px);
+      opacity: 0;
+    }
+  }
+
+  /* Segmented ring rotation */
+  @keyframes segmented-ring-spin {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  .nexus-path-draw {
+    stroke-dasharray: 260;
+    animation: nexus-draw-n 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .nexus-search-particle {
+    animation: search-particle-flow 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .nexus-segmented-ring {
+    animation: segmented-ring-spin 6s linear infinite;
+    transform-origin: center;
+  }
+
+  /* Auth split-screen knowledge network animations */
+  @keyframes nexus-auth-node-pulse {
+    0%, 100% {
+      opacity: 0.45;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.22);
+    }
+  }
+
+  @keyframes nexus-auth-float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+
+  .nexus-auth-node {
+    animation: nexus-auth-node-pulse 4.5s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .nexus-auth-float {
+    animation: nexus-auth-float 7s ease-in-out infinite;
+  }
+
+  /* Contextual Loaders: Dual Orbital N, Radar Pulse, Horizon Scanner */
+  @keyframes nexus-spin-cw {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes nexus-spin-ccw {
+    to { transform: rotate(-360deg); }
+  }
+
+  @keyframes nexus-sonar-ping {
+    0% {
+      transform: scale(0.45);
+      opacity: 0.9;
+    }
+    100% {
+      transform: scale(1.6);
+      opacity: 0;
+    }
+  }
+
+  @keyframes nexus-horizon-laser {
+    0%, 100% {
+      top: 10%;
+      opacity: 0.45;
+    }
+    50% {
+      top: 84%;
+      opacity: 1;
+    }
+  }
+
+  .nexus-ring-cw {
+    animation: nexus-spin-cw 2.2s linear infinite;
+    transform-origin: center;
+  }
+
+  .nexus-ring-ccw {
+    animation: nexus-spin-ccw 3.2s linear infinite;
+    transform-origin: center;
+  }
+
+  .nexus-sonar-1 {
+    animation: nexus-sonar-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite 0s;
+    transform-origin: center;
+  }
+
+  .nexus-sonar-2 {
+    animation: nexus-sonar-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite 0.75s;
+    transform-origin: center;
+  }
+
+  .nexus-sonar-3 {
+    animation: nexus-sonar-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite 1.5s;
+    transform-origin: center;
+  }
+
+  .nexus-horizon-scan {
+    animation: nexus-horizon-laser 1.7s ease-in-out infinite;
+  }
+}

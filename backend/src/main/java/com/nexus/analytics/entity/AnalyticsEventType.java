@@ -1,0 +1,13 @@
+package com.nexus.analytics.entity;
+
+public enum AnalyticsEventType {
+    DOCUMENT_UPLOADED,
+    DOCUMENT_INDEXED,
+    DOCUMENT_PROCESSING_FAILED,
+    CHAT_REQUESTED,
+    CHAT_COMPLETED,
+    CHAT_FAILED,
+    CHAT_QUOTA_EXCEEDED,
+    SEARCH_EXECUTED,
+    SEARCH_NO_RESULTS
+}
