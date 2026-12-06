@@ -7,12 +7,15 @@ import { Modal } from '@/components/ui/Modal';
 import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog';
 import { Avatar } from '@/components/ui/Avatar';
 import { useToast } from '@/contexts/ToastContext';
+import { useWorkspace } from '@/hooks/useWorkspace';
 import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { formatDate } from '@/utils/format';
 
 export default function TeamPage() {
   const toast = useToast();
+  const { activeWorkspace } = useWorkspace();
+  const isMemberOnly = activeWorkspace?.currentUserRole === 'MEMBER';
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [isInviteOpen, setIsInviteOpen] = useState(false);
@@ -37,8 +40,26 @@ export default function TeamPage() {
   };
 
   useEffect(() => {
-    fetchMembers();
-  }, []);
+    if (!isMemberOnly) {
+      fetchMembers();
+    } else {
+      setLoading(false);
+    }
+  }, [isMemberOnly]);
+
+  if (isMemberOnly) {
+    return (
+      <div className="max-w-2xl mx-auto mt-12 rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-8 text-center space-y-3">
+        <Shield className="w-10 h-10 text-primary mx-auto" />
+        <h1 className="text-xl font-bold text-light-text dark:text-dark-text">
+          Workspace Admin Access Required
+        </h1>
+        <p className="text-sm text-light-muted dark:text-dark-muted">
+          Only workspace Owners and Admins can view and manage team members.
+        </p>
+      </div>
+    );
+  }
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();

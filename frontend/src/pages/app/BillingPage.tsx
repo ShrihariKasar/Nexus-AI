@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Check, Sparkles } from 'lucide-react';
+import { Check, Shield, Sparkles } from 'lucide-react';
 import { billingService, type BillingPlan, type BillingHistoryItem } from '@/api/services/billing.service';
 import { PLAN_LIMITS } from '@/utils/constants';
 import { Button } from '@/components/ui/Button';
@@ -8,10 +8,13 @@ import { Modal } from '@/components/ui/Modal';
 import { Progress } from '@/components/ui/Progress';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/contexts/ToastContext';
+import { useWorkspace } from '@/hooks/useWorkspace';
 import { formatBytes, formatDate } from '@/utils/format';
 
 export default function BillingPage() {
   const toast = useToast();
+  const { activeWorkspace } = useWorkspace();
+  const isMemberOnly = activeWorkspace?.currentUserRole === 'MEMBER';
   const [plan, setPlan] = useState<BillingPlan | null>(null);
   const [history, setHistory] = useState<BillingHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,8 +51,26 @@ export default function BillingPage() {
         setLoading(false);
       }
     };
-    fetchBilling();
-  }, []);
+    if (!isMemberOnly) {
+      fetchBilling();
+    } else {
+      setLoading(false);
+    }
+  }, [isMemberOnly]);
+
+  if (isMemberOnly) {
+    return (
+      <div className="max-w-2xl mx-auto mt-12 rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-8 text-center space-y-3">
+        <Shield className="w-10 h-10 text-primary mx-auto" />
+        <h1 className="text-xl font-bold text-light-text dark:text-dark-text">
+          Billing Access Restricted
+        </h1>
+        <p className="text-sm text-light-muted dark:text-dark-muted">
+          Only workspace Owners and Admins can view and manage subscription billing.
+        </p>
+      </div>
+    );
+  }
 
   const calculatePct = (used: number, limit: number) => {
     if (!limit || limit === 0) return 0;

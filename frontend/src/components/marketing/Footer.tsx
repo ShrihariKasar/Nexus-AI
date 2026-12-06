@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/utils/constants';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export default function Footer() {
-  const currentYear = new Date().getFullYear();
+  const currentYear = CURRENT_YEAR;
 
   return (
     <footer className="bg-light-bg dark:bg-dark-bg border-t border-light-border dark:border-dark-border pt-16 pb-12 transition-colors">
@@ -119,13 +121,19 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-light-border dark:border-dark-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-light-muted dark:text-dark-muted">
           <p>© {currentYear} Nexus. All rights reserved.</p>
-          <div className="flex gap-6">
-            <span className="hover:text-light-text dark:hover:text-dark-text cursor-default">
-              Organizational Knowledge Platform
-            </span>
-            <span className="hover:text-light-text dark:hover:text-dark-text cursor-default">
-              Document Grounded Synthesis
-            </span>
+          <div className="flex flex-wrap justify-center gap-5">
+            <Link to={ROUTES.PRIVACY} className="hover:text-light-text dark:hover:text-dark-text transition-colors">
+              Privacy Policy
+            </Link>
+            <Link to={ROUTES.TERMS} className="hover:text-light-text dark:hover:text-dark-text transition-colors">
+              Terms of Service
+            </Link>
+            <Link to={ROUTES.COOKIES} className="hover:text-light-text dark:hover:text-dark-text transition-colors">
+              Cookie Policy
+            </Link>
+            <Link to={ROUTES.AUP} className="hover:text-light-text dark:hover:text-dark-text transition-colors">
+              Acceptable Use
+            </Link>
           </div>
         </div>
       </div>

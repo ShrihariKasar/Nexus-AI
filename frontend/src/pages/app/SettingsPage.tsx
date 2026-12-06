@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, Building, Lock, Palette, CheckCircle2, AlertCircle } from 'lucide-react';
+import { User, Building, Lock, Palette, Shield, Download, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useTheme } from '@/hooks/useTheme';
@@ -7,16 +7,31 @@ import { useToast } from '@/contexts/ToastContext';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
+import { ConfirmDeleteDialog } from '@/components/ui/ConfirmDeleteDialog';
 import apiClient from '@/api/client';
 import { workspaceService } from '@/api/services/workspace.service';
 
 export default function SettingsPage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { activeWorkspace, refresh: refreshWorkspaces } = useWorkspace();
   const { theme, setTheme } = useTheme();
   const toast = useToast();
 
-  const [tab, setTab] = useState<'profile' | 'workspace' | 'security' | 'preferences'>('profile');
+  const isMemberOnly = activeWorkspace?.currentUserRole === 'MEMBER';
+  const [tab, setTab] = useState<'profile' | 'workspace' | 'security' | 'privacy' | 'preferences'>('profile');
+  const [exporting, setExporting] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [cookieConsent, setCookieConsent] = useState<'accepted' | 'rejected' | 'unset'>(() => {
+    const saved = localStorage.getItem('nexus_cookie_consent');
+    return saved === 'accepted' || saved === 'rejected' ? saved : 'unset';
+  });
+
+  const handleCookieConsentChange = (choice: 'accepted' | 'rejected') => {
+    localStorage.setItem('nexus_cookie_consent', choice);
+    setCookieConsent(choice);
+    toast.success('Consent updated', `Storage preference saved (${choice}).`);
+  };
 
   // Profile form state
   const [fullName, setFullName] = useState(user?.fullName || '');
@@ -114,10 +129,44 @@ export default function SettingsPage() {
     }
   };
 
+  const handleExportData = async () => {
+    try {
+      setExporting(true);
+      const res = await apiClient.get('/auth/me/export');
+      const blob = new Blob([JSON.stringify(res.data.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'nexus-personal-data-export.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Data exported', 'Your personal data archive has been downloaded.');
+    } catch {
+      toast.error('Export failed', 'Could not export your data right now.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    try {
+      setDeletingAccount(true);
+      await apiClient.delete('/auth/me');
+      setDeleteDialogOpen(false);
+      toast.success('Account deleted', 'Your account has been anonymized and all sessions revoked.');
+      logout();
+    } catch {
+      toast.error('Deletion failed', 'Could not delete your account. Please try again.');
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
   const tabs = [
     { id: 'profile', label: 'My Profile', icon: User },
     { id: 'workspace', label: 'Workspace Details', icon: Building },
     { id: 'security', label: 'Security & Auth', icon: Lock },
+    { id: 'privacy', label: 'Privacy & Data', icon: Shield },
     { id: 'preferences', label: 'Preferences', icon: Palette },
   ] as const;
 
@@ -221,8 +270,8 @@ export default function SettingsPage() {
               </div>
             )}
 
-            <Button type="submit" isLoading={wsSaving}>
-              Update Workspace
+            <Button type="submit" isLoading={wsSaving} disabled={isMemberOnly}>
+              {isMemberOnly ? 'Admin/Owner Required' : 'Update Workspace'}
             </Button>
           </form>
         )}
@@ -286,6 +335,72 @@ export default function SettingsPage() {
           </form>
         )}
 
+        {tab === 'privacy' && (
+          <div className="space-y-6 max-w-lg">
+            <div>
+              <h3 className="text-sm font-bold text-light-text dark:text-dark-text mb-1">
+                Personal Data Export (DSAR)
+              </h3>
+              <p className="text-xs text-light-muted dark:text-dark-muted mb-3">
+                Download a machine-readable JSON copy of your profile and legal consent timestamps.
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                isLoading={exporting}
+                onClick={() => void handleExportData()}
+                leftIcon={<Download className="h-4 w-4" />}
+              >
+                Export My Data
+              </Button>
+            </div>
+
+            <div className="pt-6 border-t border-light-border dark:border-dark-border">
+              <h3 className="text-sm font-bold text-light-text dark:text-dark-text mb-1">
+                Cookie &amp; Storage Consent
+              </h3>
+              <p className="text-xs text-light-muted dark:text-dark-muted mb-3">
+                Current preference: <strong className="uppercase">{cookieConsent}</strong>. You may update or withdraw non-essential storage consent at any time.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant={cookieConsent === 'rejected' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => handleCookieConsentChange('rejected')}
+                >
+                  Essential Only (Reject Non-Essential)
+                </Button>
+                <Button
+                  type="button"
+                  variant={cookieConsent === 'accepted' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => handleCookieConsentChange('accepted')}
+                >
+                  Accept All
+                </Button>
+              </div>
+            </div>
+
+            <div className="pt-6 border-t border-light-border dark:border-dark-border">
+              <h3 className="text-sm font-bold text-red-600 dark:text-red-400 mb-1">
+                Delete Account
+              </h3>
+              <p className="text-xs text-light-muted dark:text-dark-muted mb-3">
+                Permanently anonymize your personal profile, revoke all active refresh tokens, and disable login access.
+              </p>
+              <Button
+                type="button"
+                variant="danger"
+                onClick={() => setDeleteDialogOpen(true)}
+                leftIcon={<Trash2 className="h-4 w-4" />}
+              >
+                Delete My Account
+              </Button>
+            </div>
+          </div>
+        )}
+
         {tab === 'preferences' && (
           <div className="space-y-6 max-w-lg">
             <div>
@@ -320,6 +435,23 @@ export default function SettingsPage() {
           </div>
         )}
       </div>
+
+      <ConfirmDeleteDialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+        onConfirm={handleDeleteAccount}
+        title="Delete Your Account?"
+        description="This permanently anonymizes your account and revokes all active sessions."
+        impacts={[
+          'Your name and email will be permanently anonymized',
+          'All active refresh tokens and sessions will be revoked',
+          'You will no longer be able to sign in to Nexus',
+        ]}
+        acknowledgeLabel="I understand this action is permanent and cannot be undone."
+        confirmText="DELETE ACCOUNT"
+        confirmButtonLabel="Delete Account"
+        isLoading={deletingAccount}
+      />
     </div>
   );
 }

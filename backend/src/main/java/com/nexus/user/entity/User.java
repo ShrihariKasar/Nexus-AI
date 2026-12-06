@@ -52,6 +52,18 @@ public class User {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    @Column(name = "age_confirmed_at")
+    private Instant ageConfirmedAt;
+
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
+
+    @Column(name = "privacy_accepted_at")
+    private Instant privacyAcceptedAt;
+
+    @Column(name = "terms_version", length = 32)
+    private String termsVersion;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -154,5 +166,37 @@ public class User {
 
     public void updatePasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public Instant getAgeConfirmedAt() {
+        return ageConfirmedAt;
+    }
+
+    public Instant getTermsAcceptedAt() {
+        return termsAcceptedAt;
+    }
+
+    public Instant getPrivacyAcceptedAt() {
+        return privacyAcceptedAt;
+    }
+
+    public String getTermsVersion() {
+        return termsVersion;
+    }
+
+    public void recordLegalConsent(String termsVersion, Instant acceptedAt) {
+        this.ageConfirmedAt = acceptedAt;
+        this.termsAcceptedAt = acceptedAt;
+        this.privacyAcceptedAt = acceptedAt;
+        this.termsVersion = (termsVersion != null && !termsVersion.isBlank()) ? termsVersion.trim() : "2026-12";
+    }
+
+    public void anonymizeAndDisable(String randomPasswordHash) {
+        this.email = "deleted-" + this.id + "@deleted.nexus.local";
+        this.fullName = "Deleted User";
+        this.passwordHash = randomPasswordHash;
+        this.status = UserStatus.DISABLED;
+        this.active = false;
+        this.emailVerified = false;
     }
 }

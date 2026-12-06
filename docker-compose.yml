@@ -5,8 +5,6 @@ networks:
     driver: bridge
 
 volumes:
-  mysql_data:
-    driver: local
   postgres_data:
     driver: local
   minio_data:
@@ -15,55 +13,23 @@ volumes:
 services:
 
   # ============================================================================
-  # MySQL 8.0 – Core Relational Database (Users, Workspaces, Documents, etc.)
-  # ============================================================================
-  mysql:
-    image: mysql:8.0
-    container_name: nexus-mysql
-    restart: unless-stopped
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password_change_me}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-nexus}
-      MYSQL_USER: ${MYSQL_USER:-nexus_user}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-nexus_password_change_me}
-    ports:
-      - "${MYSQL_PORT:-3306}:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-      - ./infrastructure/mysql:/docker-entrypoint-initdb.d
-    command: >
-      --character-set-server=utf8mb4
-      --collation-server=utf8mb4_unicode_ci
-      --default-time-zone='+00:00'
-      --max_allowed_packet=64M
-      --innodb_buffer_pool_size=256M
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "--password=${MYSQL_ROOT_PASSWORD:-root_password_change_me}"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
-    networks:
-      - nexus-network
-
-  # ============================================================================
-  # PostgreSQL 16 + pgvector – Vector Embedding Store
+  # PostgreSQL 17 + pgvector – Primary Relational & Vector Database
   # ============================================================================
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg17
     container_name: nexus-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${PG_DATABASE:-nexus_vectors}
-      POSTGRES_USER: ${PG_USER:-nexus_vector_user}
-      POSTGRES_PASSWORD: ${PG_PASSWORD:-nexus_vector_password_change_me}
+      POSTGRES_DB: ${PG_DATABASE:-nexus}
+      POSTGRES_USER: ${DB_USERNAME:-nexus_app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-nexus_dev_password_change_me}
     ports:
       - "${PG_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./infrastructure/postgres:/docker-entrypoint-initdb.d
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-nexus_vector_user} -d ${PG_DATABASE:-nexus_vectors}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-nexus_app} -d ${PG_DATABASE:-nexus}"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -80,8 +46,8 @@ services:
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-nexusadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-nexusadmin123_change_me}
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-nexusadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-nexusadmin123_change_me}
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -106,37 +72,11 @@ services:
         condition: service_healthy
     entrypoint: >
       /bin/sh -c "
-      mc alias set nexusminio http://minio:9000 ${MINIO_ROOT_USER:-nexusadmin} ${MINIO_ROOT_PASSWORD:-nexusadmin123_change_me};
-      mc mb --ignore-existing nexusminio/${MINIO_BUCKET_NAME:-nexus-documents};
-      mc anonymous set none nexusminio/${MINIO_BUCKET_NAME:-nexus-documents};
+      mc alias set nexusminio http://minio:9000 ${MINIO_ACCESS_KEY:-nexusadmin} ${MINIO_SECRET_KEY:-nexusadmin123_change_me};
+      mc mb --ignore-existing nexusminio/${MINIO_BUCKET:-nexus-documents};
+      mc anonymous set none nexusminio/${MINIO_BUCKET:-nexus-documents};
       echo 'MinIO bucket ready.';
       "
-    networks:
-      - nexus-network
-
-  # ============================================================================
-  # Python AI Microservice (FastAPI)
-  # ============================================================================
-  ai-service:
-    build:
-      context: ./ai-service
-      dockerfile: Dockerfile
-    container_name: nexus-ai-service
-    restart: unless-stopped
-    environment:
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
-      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-text-embedding-004}
-      GEMINI_API_URL: ${GEMINI_API_URL:-https://generativelanguage.googleapis.com/v1beta}
-      EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION:-768}
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./ai-service:/app
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
     networks:
       - nexus-network
 
@@ -150,69 +90,37 @@ services:
     container_name: nexus-backend
     restart: unless-stopped
     depends_on:
-      mysql:
-        condition: service_healthy
       postgres:
         condition: service_healthy
       minio:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
-      # MySQL
-      MYSQL_HOST: mysql
-      MYSQL_PORT: 3306
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-nexus}
-      MYSQL_USER: ${MYSQL_USER:-nexus_user}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-nexus_password_change_me}
-      # PostgreSQL pgvector
-      PG_HOST: postgres
-      PG_PORT: 5432
-      PG_DATABASE: ${PG_DATABASE:-nexus_vectors}
-      PG_USER: ${PG_USER:-nexus_vector_user}
-      PG_PASSWORD: ${PG_PASSWORD:-nexus_vector_password_change_me}
+      # PostgreSQL + pgvector
+      DB_URL: jdbc:postgresql://postgres:5432/${PG_DATABASE:-nexus}
+      DB_USERNAME: ${DB_USERNAME:-nexus_app}
+      DB_PASSWORD: ${DB_PASSWORD:-nexus_dev_password_change_me}
       # Storage
       MINIO_ENDPOINT: http://minio:9000
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-nexusadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-nexusadmin123_change_me}
-      MINIO_BUCKET_NAME: ${MINIO_BUCKET_NAME:-nexus-documents}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-nexusadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-nexusadmin123_change_me}
+      MINIO_BUCKET: ${MINIO_BUCKET:-nexus-documents}
       # Security
       JWT_SECRET: ${JWT_SECRET}
-      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
-      JWT_REFRESH_EXPIRATION_MS: ${JWT_REFRESH_EXPIRATION_MS:-604800000}
       # Gemini
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-1.5-flash}
-      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-text-embedding-004}
-      # AI Service
-      AI_SERVICE_URL: http://ai-service:8000
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_CHAT_MODEL: ${GEMINI_CHAT_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION:-768}
       # CORS
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
     ports:
       - "8080:8080"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
       interval: 20s
       timeout: 10s
       retries: 5
       start_period: 60s
-    networks:
-      - nexus-network
-
-  # ============================================================================
-  # React Frontend (Nginx)
-  # ============================================================================
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        VITE_API_URL: http://localhost:8080
-    container_name: nexus-frontend
-    restart: unless-stopped
-    depends_on:
-      backend:
-        condition: service_healthy
-    ports:
-      - "80:80"
     networks:
       - nexus-network

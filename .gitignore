@@ -34,7 +34,7 @@ frontend/.vite/
 frontend/coverage/
 
 # ── Storage & Docker Volumes ──────────────────────────────────────────────────
-storage/
+/storage/
 docker-volumes/
 *.sql.bak
 

@@ -60,7 +60,7 @@ public class ChatService {
     private final CitationService citationService;
     private final RagProperties ragProperties;
     private final TransactionTemplate transactionTemplate;
-    private final ExecutorService streamExecutor = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService streamExecutor = Executors.newCachedThreadPool();
     private AnalyticsEventService analyticsEventService;
 
     @Autowired(required = false)

@@ -88,7 +88,11 @@ class AuthControllerTest {
                                 {
                                   "fullName": "Alex Morgan",
                                   "email": "alex@nexus.ai",
-                                  "password": "Password1"
+                                  "password": "Password1",
+                                  "ageConfirmed": true,
+                                  "termsAccepted": true,
+                                  "privacyAccepted": true,
+                                  "termsVersion": "2026-12"
                                 }
                                 """))
                 .andExpect(status().isCreated())
@@ -109,12 +113,35 @@ class AuthControllerTest {
                                 {
                                   "fullName": "Alex Morgan",
                                   "email": "alex@nexus.ai",
-                                  "password": "Password1"
+                                  "password": "Password1",
+                                  "ageConfirmed": true,
+                                  "termsAccepted": true,
+                                  "privacyAccepted": true,
+                                  "termsVersion": "2026-12"
                                 }
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error.code").value("NX-4090"));
+    }
+
+    @Test
+    void shouldRejectMissingAgeAndTermsConsentWith400() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "fullName": "Alex Morgan",
+                                  "email": "alex@nexus.ai",
+                                  "password": "Password1",
+                                  "ageConfirmed": false,
+                                  "termsAccepted": false,
+                                  "privacyAccepted": false
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.error.code").value("NX-4001"));
     }
 
     @Test

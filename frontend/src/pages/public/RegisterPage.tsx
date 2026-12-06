@@ -20,13 +20,14 @@ export default function RegisterPage() {
   const handleRegister = async (
     email: string,
     password: string,
-    fullName: string
+    fullName: string,
+    legal: { ageConfirmed: boolean; termsAccepted: boolean; privacyAccepted: boolean; termsVersion: string }
   ) => {
     setError(null);
     setSuccessMessage(null);
     setIsLoading(true);
     try {
-      await register(email, password, fullName);
+      await register(email, password, fullName, legal);
       setSuccessMessage('Account created successfully. Redirecting to Sign In…');
       navigate(ROUTES.LOGIN);
     } catch (err: unknown) {

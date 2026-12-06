@@ -13,6 +13,7 @@ import com.nexus.document.storage.DocumentStorageService;
 import com.nexus.embedding.service.EmbeddingIndexingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -37,6 +38,12 @@ public class DocumentProcessingService {
     private final DocumentProcessingJobRepository jobRepository;
     private final TransactionTemplate transactionTemplate;
     private final EmbeddingIndexingService embeddingIndexingService;
+    private SensitiveDataGuard sensitiveDataGuard;
+
+    @Autowired(required = false)
+    public void setSensitiveDataGuard(SensitiveDataGuard sensitiveDataGuard) {
+        this.sensitiveDataGuard = sensitiveDataGuard;
+    }
 
     public DocumentProcessingService(
             DocumentProcessingJobService jobService,
@@ -89,7 +96,9 @@ public class DocumentProcessingService {
                         .map(payload -> new DocumentChunk(
                                 document,
                                 payload.chunkIndex(),
-                                payload.content(),
+                                sensitiveDataGuard != null
+                                        ? sensitiveDataGuard.redactSecrets(payload.content())
+                                        : payload.content(),
                                 payload.tokenCount(),
                                 payload.pageNumber(),
                                 buildChunkMetadata(job, payload, extracted.metadata())

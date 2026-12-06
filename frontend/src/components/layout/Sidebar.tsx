@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useAuth } from '@/hooks/useAuth';
+import { useWorkspace } from '@/hooks/useWorkspace';
 import { Avatar } from '@/components/ui/Avatar';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { ROUTES } from '@/utils/constants';
@@ -16,20 +17,23 @@ interface SidebarProps {
 }
 
 const navItems = [
-  { label: 'Overview',       icon: LayoutDashboard, to: ROUTES.DASHBOARD },
-  { label: 'AI Chat',        icon: MessageSquare,   to: ROUTES.CHAT },
-  { label: 'Knowledge Bases',icon: Database,        to: ROUTES.KNOWLEDGE_BASES },
-  { label: 'Documents',      icon: FileText,        to: ROUTES.DOCUMENTS },
-  { label: 'Search',         icon: Search,          to: ROUTES.SEARCH },
-  { label: 'Analytics',      icon: BarChart2,       to: ROUTES.ANALYTICS },
-  { label: 'Team',           icon: Users,           to: ROUTES.TEAM },
-  { label: 'Settings',       icon: Settings,        to: ROUTES.SETTINGS },
-  { label: 'Billing',        icon: CreditCard,      to: ROUTES.BILLING },
+  { label: 'Overview',        icon: LayoutDashboard, to: ROUTES.DASHBOARD,       adminOnly: false },
+  { label: 'AI Chat',         icon: MessageSquare,   to: ROUTES.CHAT,            adminOnly: false },
+  { label: 'Knowledge Bases', icon: Database,        to: ROUTES.KNOWLEDGE_BASES, adminOnly: false },
+  { label: 'Documents',       icon: FileText,        to: ROUTES.DOCUMENTS,       adminOnly: false },
+  { label: 'Search',          icon: Search,          to: ROUTES.SEARCH,          adminOnly: false },
+  { label: 'Analytics',       icon: BarChart2,       to: ROUTES.ANALYTICS,       adminOnly: false },
+  { label: 'Team',            icon: Users,           to: ROUTES.TEAM,            adminOnly: true },
+  { label: 'Settings',        icon: Settings,        to: ROUTES.SETTINGS,        adminOnly: false },
+  { label: 'Billing',         icon: CreditCard,      to: ROUTES.BILLING,         adminOnly: true },
 ];
 
 export function Sidebar({ collapsed, onCollapse }: SidebarProps) {
   const { user, logout } = useAuth();
+  const { activeWorkspace } = useWorkspace();
   const navigate = useNavigate();
+  const isMemberOnly = activeWorkspace?.currentUserRole === 'MEMBER';
+  const visibleNavItems = navItems.filter((item) => !item.adminOnly || !isMemberOnly);
 
   return (
     <aside
@@ -54,7 +58,7 @@ export function Sidebar({ collapsed, onCollapse }: SidebarProps) {
 
       {/* Nav items */}
       <nav className="flex-1 py-4 px-2 flex flex-col gap-1 overflow-y-auto scrollbar-thin">
-        {navItems.map(({ label, icon: Icon, to }) => {
+        {visibleNavItems.map(({ label, icon: Icon, to }) => {
           const item = (
             <NavLink
               key={to}

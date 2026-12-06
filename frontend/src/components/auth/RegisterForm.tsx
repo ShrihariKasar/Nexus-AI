@@ -11,7 +11,12 @@ import {
 } from './PasswordStrengthIndicator';
 
 interface RegisterFormProps {
-  onSubmit: (email: string, password: string, fullName: string) => Promise<void>;
+  onSubmit: (
+    email: string,
+    password: string,
+    fullName: string,
+    legal: { ageConfirmed: boolean; termsAccepted: boolean; privacyAccepted: boolean; termsVersion: string }
+  ) => Promise<void>;
   isLoading: boolean;
   error: string | null;
   successMessage: string | null;
@@ -22,6 +27,8 @@ interface RegisterFieldErrors {
   email?: string;
   password?: string;
   confirmPassword?: string;
+  ageConfirmed?: string;
+  termsAccepted?: string;
 }
 
 export function RegisterForm({
@@ -34,6 +41,8 @@ export function RegisterForm({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
 
   const validate = (): boolean => {
@@ -55,6 +64,12 @@ export function RegisterForm({
     } else if (password !== confirmPassword) {
       next.confirmPassword = 'Passwords do not match.';
     }
+    if (!ageConfirmed) {
+      next.ageConfirmed = 'You must confirm that you meet the minimum legal age requirement.';
+    }
+    if (!termsAccepted) {
+      next.termsAccepted = 'You must accept the Terms of Service and Privacy Policy.';
+    }
     setFieldErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -62,7 +77,12 @@ export function RegisterForm({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
-    await onSubmit(email.trim(), password, fullName.trim());
+    await onSubmit(email.trim(), password, fullName.trim(), {
+      ageConfirmed,
+      termsAccepted,
+      privacyAccepted: termsAccepted,
+      termsVersion: '2026-12',
+    });
   };
 
   const confirmMismatch =
@@ -209,6 +229,56 @@ export function RegisterForm({
             error={confirmMismatch}
             required
           />
+        </div>
+
+        <div className="space-y-2.5 pt-1">
+          <label className="flex items-start gap-2.5 text-xs text-slate-600 dark:text-[#94A3B8] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={ageConfirmed}
+              onChange={(e) => {
+                setAgeConfirmed(e.target.checked);
+                if (fieldErrors.ageConfirmed) setFieldErrors((p) => ({ ...p, ageConfirmed: undefined }));
+              }}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#6738F5] focus:ring-[#6738F5]"
+            />
+            <span>
+              I confirm that I am at least <strong>18 years old</strong> (or the minimum legal age in my jurisdiction).
+            </span>
+          </label>
+          {fieldErrors.ageConfirmed && (
+            <p className="text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.ageConfirmed}</p>
+          )}
+
+          <label className="flex items-start gap-2.5 text-xs text-slate-600 dark:text-[#94A3B8] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={termsAccepted}
+              onChange={(e) => {
+                setTermsAccepted(e.target.checked);
+                if (fieldErrors.termsAccepted) setFieldErrors((p) => ({ ...p, termsAccepted: undefined }));
+              }}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#6738F5] focus:ring-[#6738F5]"
+            />
+            <span>
+              I agree to the{' '}
+              <Link to={ROUTES.TERMS} className="text-[#6738F5] dark:text-[#818CF8] hover:underline font-medium">
+                Terms of Service
+              </Link>
+              ,{' '}
+              <Link to={ROUTES.PRIVACY} className="text-[#6738F5] dark:text-[#818CF8] hover:underline font-medium">
+                Privacy Policy
+              </Link>
+              , and{' '}
+              <Link to={ROUTES.AUP} className="text-[#6738F5] dark:text-[#818CF8] hover:underline font-medium">
+                Acceptable Use Policy
+              </Link>
+              .
+            </span>
+          </label>
+          {fieldErrors.termsAccepted && (
+            <p className="text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.termsAccepted}</p>
+          )}
         </div>
 
         <div className="pt-2">

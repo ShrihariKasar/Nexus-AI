@@ -46,7 +46,7 @@ public class RagPromptBuilder {
             }
             currentPrompt.append(" | Relevance: ").append(String.format("%.2f", hit.similarityScore()))
                     .append(" ---\n")
-                    .append(hit.excerpt())
+                    .append(sanitizeContextBody(hit.excerpt()))
                     .append("\n\n");
         }
         currentPrompt.append("[END RETRIEVED CONTEXT]\n\n");
@@ -61,6 +61,15 @@ public class RagPromptBuilder {
             return "Unknown Document";
         }
         return value.replaceAll("[\\r\\n]+", " ").trim();
+    }
+
+    private static String sanitizeContextBody(String excerpt) {
+        if (excerpt == null) {
+            return "";
+        }
+        return excerpt
+                .replace("[RETRIEVED CONTEXT]", "[CONTEXT]")
+                .replace("[END RETRIEVED CONTEXT]", "[END CONTEXT]");
     }
 
     public record ConversationTurn(String role, String text) {

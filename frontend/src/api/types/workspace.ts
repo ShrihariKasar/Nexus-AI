@@ -5,6 +5,7 @@ export interface Workspace {
   description?: string;
   organizationId: string;
   isActive: boolean;
+  currentUserRole?: 'OWNER' | 'ADMIN' | 'MEMBER';
   createdAt: string;
   updatedAt: string;
 }

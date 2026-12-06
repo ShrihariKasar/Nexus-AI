@@ -702,6 +702,9 @@ export default function ChatPage() {
               {sending ? 'Sending' : 'Send'}
             </Button>
           </div>
+          <p className="mt-2 text-[11px] text-center text-light-muted dark:text-dark-muted">
+            AI-generated responses powered by Google Gemini · Always verify critical details against the cited source documents.
+          </p>
         </div>
       </main>
 

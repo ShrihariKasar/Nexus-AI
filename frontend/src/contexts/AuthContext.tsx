@@ -9,7 +9,12 @@ interface AuthCtx {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
-  register: (email: string, password: string, fullName: string) => Promise<void>;
+  register: (
+    email: string,
+    password: string,
+    fullName: string,
+    legal?: { ageConfirmed: boolean; termsAccepted: boolean; privacyAccepted: boolean; termsVersion?: string }
+  ) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthCtx | null>(null);
@@ -43,8 +48,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     window.location.href = '/login';
   };
 
-  const register = async (email: string, password: string, fullName: string) => {
-    await apiClient.post('/auth/register', { email, password, fullName });
+  const register = async (
+    email: string,
+    password: string,
+    fullName: string,
+    legal?: { ageConfirmed: boolean; termsAccepted: boolean; privacyAccepted: boolean; termsVersion?: string }
+  ) => {
+    await apiClient.post('/auth/register', {
+      email,
+      password,
+      fullName,
+      ageConfirmed: legal?.ageConfirmed ?? false,
+      termsAccepted: legal?.termsAccepted ?? false,
+      privacyAccepted: legal?.privacyAccepted ?? false,
+      termsVersion: legal?.termsVersion ?? '2026-12',
+    });
   };
 
   return (

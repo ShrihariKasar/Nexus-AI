@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import {
   FileText,
   UploadCloud,
@@ -46,7 +46,7 @@ export default function DocumentsPage() {
   const [deleting, setDeleting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [docRes, kbRes] = await Promise.allSettled([
@@ -62,8 +62,10 @@ export default function DocumentsPage() {
       if (kbRes.status === 'fulfilled') {
         const kbList = kbRes.value.data.data || [];
         setKbs(kbList);
-        if (kbList.length > 0 && (!targetKb || !kbList.some((k) => k.id === targetKb))) {
-          setTargetKb(kbList[0].id);
+        if (kbList.length > 0) {
+          setTargetKb((prev) =>
+            prev && kbList.some((k) => k.id === prev) ? prev : kbList[0].id
+          );
         }
       } else {
         setUploadError('Could not load Knowledge Bases. Please refresh or sign in again.');
@@ -71,11 +73,11 @@ export default function DocumentsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    void fetchData();
+  }, [fetchData]);
 
   const handleFileDrop = (e: React.DragEvent) => {
     e.preventDefault();

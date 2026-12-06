@@ -16,11 +16,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -79,6 +82,21 @@ public class AuthController {
     })
     public ResponseEntity<ApiResponse<UserResponse>> me() {
         return ResponseEntity.ok(ApiResponse.ok(authService.getCurrentUser()));
+    }
+
+    @GetMapping("/me/export")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Export current user's personal data (DSAR)", description = "Returns a machine-readable export of the authenticated user's profile and legal consent records.")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> exportMyData() {
+        return ResponseEntity.ok(ApiResponse.ok(authService.exportCurrentUserData()));
+    }
+
+    @DeleteMapping("/me")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Delete and anonymize current user account", description = "Revokes all active sessions and permanently anonymizes/disables the authenticated user's account.")
+    public ResponseEntity<Void> deleteMyAccount() {
+        authService.deleteCurrentUserAccount();
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/change-password")

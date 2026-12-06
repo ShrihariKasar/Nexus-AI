@@ -105,16 +105,7 @@ public class GeminiChatService {
 
     public String generateAnswer(PromptPayload promptPayload) {
         String apiKey = requireApiKey();
-
-        List<Content> contents = promptPayload.turns().stream()
-                .map(turn -> new Content(turn.role(), List.of(new Part(turn.text()))))
-                .toList();
-
-        GenerateContentRequest request = new GenerateContentRequest(
-                new SystemInstruction(List.of(new Part(promptPayload.systemInstruction()))),
-                contents,
-                new GenerationConfig(chatProperties.temperature(), chatProperties.maxOutputTokens())
-        );
+        GenerateContentRequest request = buildRequest(promptPayload);
 
         try {
             GenerateContentResponse response = restClient.post()
@@ -239,6 +230,13 @@ public class GeminiChatService {
         }
     }
 
+    private static final List<SafetySetting> DEFAULT_SAFETY_SETTINGS = List.of(
+            new SafetySetting("HARM_CATEGORY_HARASSMENT", "BLOCK_MEDIUM_AND_ABOVE"),
+            new SafetySetting("HARM_CATEGORY_HATE_SPEECH", "BLOCK_MEDIUM_AND_ABOVE"),
+            new SafetySetting("HARM_CATEGORY_SEXUALLY_EXPLICIT", "BLOCK_MEDIUM_AND_ABOVE"),
+            new SafetySetting("HARM_CATEGORY_DANGEROUS_CONTENT", "BLOCK_MEDIUM_AND_ABOVE")
+    );
+
     private GenerateContentRequest buildRequest(PromptPayload promptPayload) {
         List<Content> contents = promptPayload.turns().stream()
                 .map(turn -> new Content(turn.role(), List.of(new Part(turn.text()))))
@@ -247,7 +245,8 @@ public class GeminiChatService {
         return new GenerateContentRequest(
                 new SystemInstruction(List.of(new Part(promptPayload.systemInstruction()))),
                 contents,
-                new GenerationConfig(chatProperties.temperature(), chatProperties.maxOutputTokens())
+                new GenerationConfig(chatProperties.temperature(), chatProperties.maxOutputTokens()),
+                DEFAULT_SAFETY_SETTINGS
         );
     }
 
@@ -301,8 +300,12 @@ public class GeminiChatService {
     record GenerateContentRequest(
             SystemInstruction systemInstruction,
             List<Content> contents,
-            GenerationConfig generationConfig
+            GenerationConfig generationConfig,
+            List<SafetySetting> safetySettings
     ) {
+    }
+
+    record SafetySetting(String category, String threshold) {
     }
 
     record SystemInstruction(List<Part> parts) {

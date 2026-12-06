@@ -15,8 +15,10 @@ import com.nexus.common.exception.ConflictException;
 import com.nexus.common.exception.UnauthorizedException;
 import com.nexus.security.JwtService;
 import com.nexus.security.NexusUserPrincipal;
+import com.nexus.security.audit.SecurityAuditLogger;
 import com.nexus.user.entity.User;
 import com.nexus.user.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,6 +32,9 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class AuthService {
@@ -42,6 +47,12 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthMapper authMapper;
+    private SecurityAuditLogger auditLogger;
+
+    @Autowired(required = false)
+    public void setAuditLogger(SecurityAuditLogger auditLogger) {
+        this.auditLogger = auditLogger;
+    }
 
     public AuthService(
             UserRepository userRepository,
@@ -66,7 +77,9 @@ public class AuthService {
 
         String hashedPassword = passwordEncoder.encode(request.password());
         User user = new User(normalizedEmail, hashedPassword, request.fullName().trim(), null);
+        user.recordLegalConsent(request.termsVersion(), Instant.now());
         user = userRepository.save(user);
+        audit("USER_REGISTERED", user.getId(), "termsVersion=" + user.getTermsVersion());
 
         return issueTokensForUser(user);
     }
@@ -87,6 +100,7 @@ public class AuthService {
 
         user.markLoggedIn(Instant.now());
         user = userRepository.save(user);
+        audit("USER_REGISTERED", user.getId(), "termsVersion=" + user.getTermsVersion());
 
         return issueTokensForUser(user);
     }
@@ -171,6 +185,45 @@ public class AuthService {
 
         user.updatePasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
+        refreshTokenRepository.revokeAllActiveByUserId(user.getId(), Instant.now());
+        audit("PASSWORD_CHANGED", user.getId(), "revokedAllRefreshTokens=true");
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> exportCurrentUserData() {
+        NexusUserPrincipal principal = requireAuthenticatedPrincipal();
+        User user = userRepository.findById(principal.getUserId())
+                .orElseThrow(() -> new UnauthorizedException("User not found"));
+
+        Map<String, Object> export = new LinkedHashMap<>();
+        export.put("exportedAt", Instant.now());
+        export.put("user", authMapper.toUserResponse(user));
+        Map<String, Object> consent = new LinkedHashMap<>();
+        consent.put("ageConfirmedAt", user.getAgeConfirmedAt());
+        consent.put("termsAcceptedAt", user.getTermsAcceptedAt());
+        consent.put("privacyAcceptedAt", user.getPrivacyAcceptedAt());
+        consent.put("termsVersion", user.getTermsVersion());
+        export.put("legalConsent", consent);
+        audit("DATA_EXPORTED", user.getId(), "format=json");
+        return export;
+    }
+
+    @Transactional
+    public void deleteCurrentUserAccount() {
+        NexusUserPrincipal principal = requireAuthenticatedPrincipal();
+        User user = userRepository.findById(principal.getUserId())
+                .orElseThrow(() -> new UnauthorizedException("User not found"));
+
+        refreshTokenRepository.revokeAllActiveByUserId(user.getId(), Instant.now());
+        user.anonymizeAndDisable(passwordEncoder.encode(UUID.randomUUID().toString()));
+        userRepository.save(user);
+        audit("ACCOUNT_DELETED", user.getId(), "anonymized=true");
+    }
+
+    private void audit(String action, UUID userId, String details) {
+        if (auditLogger != null) {
+            auditLogger.logEvent(action, userId, details);
+        }
     }
 
     @Transactional
