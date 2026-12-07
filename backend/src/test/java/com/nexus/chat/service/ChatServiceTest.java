@@ -51,7 +51,7 @@ class ChatServiceTest {
     @Mock
     private RagChatService ragChatService;
     @Mock
-    private GeminiChatService geminiChatService;
+    private OllamaChatService ollamaChatService;
     @Mock
     private TransactionTemplate transactionTemplate;
 
@@ -69,7 +69,7 @@ class ChatServiceTest {
                 ragRetrievalService,
                 ragChatService,
                 new RagPromptBuilder(),
-                geminiChatService,
+                ollamaChatService,
                 new CitationService(),
                 new RagProperties(5, 0.35d, 10),
                 transactionTemplate

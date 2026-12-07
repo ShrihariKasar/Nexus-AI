@@ -30,7 +30,7 @@ export default function PrivacyPolicyPage() {
         <p>
           We rely on vetted infrastructure and AI sub-processors, including PostgreSQL (`pgvector`) for
           relational and vector storage, S3-compatible MinIO object storage for uploaded binaries, and
-          Google Gemini APIs for text embeddings and grounded response synthesis.
+          local Ollama AI models for text embeddings and grounded response synthesis.
         </p>
       </section>
 

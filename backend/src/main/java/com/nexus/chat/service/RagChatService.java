@@ -21,7 +21,7 @@ public class RagChatService {
 
     private final RagRetrievalService retrievalService;
     private final RagPromptBuilder promptBuilder;
-    private final GeminiChatService geminiChatService;
+    private final OllamaChatService ollamaChatService;
     private final CitationService citationService;
     private final ChatMessageRepository chatMessageRepository;
     private final RagProperties ragProperties;
@@ -29,14 +29,14 @@ public class RagChatService {
     public RagChatService(
             RagRetrievalService retrievalService,
             RagPromptBuilder promptBuilder,
-            GeminiChatService geminiChatService,
+            OllamaChatService ollamaChatService,
             CitationService citationService,
             ChatMessageRepository chatMessageRepository,
             RagProperties ragProperties
     ) {
         this.retrievalService = retrievalService;
         this.promptBuilder = promptBuilder;
-        this.geminiChatService = geminiChatService;
+        this.ollamaChatService = ollamaChatService;
         this.citationService = citationService;
         this.chatMessageRepository = chatMessageRepository;
         this.ragProperties = ragProperties;
@@ -59,7 +59,7 @@ public class RagChatService {
 
         List<ChatMessage> recentHistory = loadRecentHistory(conversation.getId(), ragProperties.historyLimit());
         PromptPayload prompt = promptBuilder.build(recentHistory, retrievedChunks, userQuestion);
-        String rawAnswer = geminiChatService.generateAnswer(prompt);
+        String rawAnswer = ollamaChatService.generateAnswer(prompt);
         String answer = ResponseSanitizer.sanitize(rawAnswer);
         List<ChatDto.SourceReference> citations = citationService.buildCitations(retrievedChunks);
 

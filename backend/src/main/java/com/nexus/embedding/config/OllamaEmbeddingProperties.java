@@ -2,9 +2,8 @@ package com.nexus.embedding.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-@ConfigurationProperties(prefix = "nexus.ai.gemini")
-public record GeminiEmbeddingProperties(
-        String apiKey,
+@ConfigurationProperties(prefix = "nexus.ai.ollama")
+public record OllamaEmbeddingProperties(
         String baseUrl,
         String embeddingModel,
         int embeddingDimension,
@@ -12,12 +11,12 @@ public record GeminiEmbeddingProperties(
         int connectTimeoutMs,
         int readTimeoutMs
 ) {
-    public GeminiEmbeddingProperties {
+    public OllamaEmbeddingProperties {
         if (baseUrl == null || baseUrl.isBlank()) {
-            baseUrl = "https://generativelanguage.googleapis.com/v1beta";
+            baseUrl = "http://localhost:11434";
         }
         if (embeddingModel == null || embeddingModel.isBlank()) {
-            embeddingModel = "gemini-embedding-001";
+            embeddingModel = "nomic-embed-text";
         }
         if (embeddingDimension <= 0) {
             embeddingDimension = 768;
@@ -29,7 +28,7 @@ public record GeminiEmbeddingProperties(
             connectTimeoutMs = 10000;
         }
         if (readTimeoutMs <= 0) {
-            readTimeoutMs = 30000;
+            readTimeoutMs = 60000;
         }
     }
 }

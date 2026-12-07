@@ -122,15 +122,15 @@ class VectorStoreIntegrationTest {
         float[] vecMatch = unitVector(768, 0);
         float[] vecOrthogonal = unitVector(768, 1);
 
-        vectorStoreService.upsertChunkEmbeddings(docA.getId(), kbA.getId(), "gemini-embedding-001", List.of(
+        vectorStoreService.upsertChunkEmbeddings(docA.getId(), kbA.getId(), "nomic-embed-text", List.of(
                 new ChunkEmbeddingInput(chunkA1.getId(), vecMatch),
                 new ChunkEmbeddingInput(chunkA2.getId(), vecOrthogonal)
         ));
         // Duplicate upsert for same chunk_id should update instead of inserting duplicate row
-        vectorStoreService.upsertChunkEmbeddings(docA.getId(), kbA.getId(), "gemini-embedding-001", List.of(
+        vectorStoreService.upsertChunkEmbeddings(docA.getId(), kbA.getId(), "nomic-embed-text", List.of(
                 new ChunkEmbeddingInput(chunkA1.getId(), vecMatch)
         ));
-        vectorStoreService.upsertChunkEmbeddings(docB.getId(), kbB.getId(), "gemini-embedding-001", List.of(
+        vectorStoreService.upsertChunkEmbeddings(docB.getId(), kbB.getId(), "nomic-embed-text", List.of(
                 new ChunkEmbeddingInput(chunkB1.getId(), vecMatch)
         ));
 

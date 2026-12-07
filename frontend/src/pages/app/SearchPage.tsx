@@ -54,7 +54,7 @@ export default function SearchPage() {
         setQuotaExceeded(true);
         setError(
           apiMessage ||
-          'Gemini free-tier embedding quota exceeded. Please wait a moment and try again.'
+          'Embedding rate limit exceeded. Please wait a moment and try again.'
         );
       } else {
         setError(

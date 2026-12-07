@@ -1,10 +1,10 @@
 package com.nexus.chat.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.nexus.chat.config.GeminiChatProperties;
+import com.nexus.chat.config.OllamaChatProperties;
 import com.nexus.chat.service.RagPromptBuilder.ConversationTurn;
 import com.nexus.chat.service.RagPromptBuilder.PromptPayload;
-import com.nexus.embedding.config.GeminiEmbeddingProperties;
+import com.nexus.embedding.config.OllamaEmbeddingProperties;
 import com.nexus.embedding.exception.EmbeddingServiceException;
 import com.nexus.embedding.exception.QuotaExceededException;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,41 +30,38 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-class GeminiChatServiceTest {
+class OllamaChatServiceTest {
 
     private MockRestServiceServer mockServer;
-    private GeminiChatService chatService;
+    private OllamaChatService chatService;
 
     @BeforeEach
     void setUp() {
-        GeminiEmbeddingProperties geminiProps = new GeminiEmbeddingProperties(
-                "test-gemini-key",
-                "https://generativelanguage.googleapis.com/v1beta",
-                "gemini-embedding-001",
+        OllamaEmbeddingProperties ollamaProps = new OllamaEmbeddingProperties(
+                "http://localhost:11434",
+                "nomic-embed-text",
                 768,
                 50,
                 5000,
                 5000
         );
-        GeminiChatProperties chatProps = new GeminiChatProperties("gemini-3.5-flash-lite", 0.2d, 1024);
-        RestClient.Builder builder = RestClient.builder().baseUrl(geminiProps.baseUrl());
+        OllamaChatProperties chatProps = new OllamaChatProperties("llama3.2", 0.2d, 1024);
+        RestClient.Builder builder = RestClient.builder().baseUrl(ollamaProps.baseUrl());
         mockServer = MockRestServiceServer.bindTo(builder).build();
-        chatService = new GeminiChatService(geminiProps, chatProps, builder.build());
+        chatService = new OllamaChatService(ollamaProps, chatProps, builder.build());
     }
 
     @Test
-    void generateAnswerCallsGeminiGenerateContentWithApiKeyHeader() {
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
+    void generateAnswerCallsOllamaChatEndpoint() {
+        mockServer.expect(requestTo("http://localhost:11434/api/chat"))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(header("x-goog-api-key", "test-gemini-key"))
                 .andRespond(withSuccess(
-                        "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Use poll() to remove the front element [DS.pdf, Page 3].\"}]}}]}",
+                        "{\"message\":{\"role\":\"assistant\",\"content\":\"Use poll() to remove the front element [DS.pdf, Page 3].\"},\"done\":true}",
                         MediaType.APPLICATION_JSON));
 
         PromptPayload payload = new PromptPayload("System rule", List.of(new ConversationTurn("user", "Question")));
@@ -75,11 +72,9 @@ class GeminiChatServiceTest {
     }
 
     @Test
-    void quotaExceededThrowsQuotaExceededExceptionWithoutRetry() {
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
-                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body("{\"error\":{\"status\":\"RESOURCE_EXHAUSTED\"}}"));
+    void rateLimitThrowsQuotaExceededExceptionWithoutRetry() {
+        mockServer.expect(requestTo("http://localhost:11434/api/chat"))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
         PromptPayload payload = new PromptPayload("System rule", List.of(new ConversationTurn("user", "Question")));
         assertThatThrownBy(() -> chatService.generateAnswer(payload))
@@ -89,7 +84,7 @@ class GeminiChatServiceTest {
 
     @Test
     void serverFailureThrowsRetryableException() {
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
+        mockServer.expect(requestTo("http://localhost:11434/api/chat"))
                 .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
 
         PromptPayload payload = new PromptPayload("System rule", List.of(new ConversationTurn("user", "Question")));
@@ -101,25 +96,24 @@ class GeminiChatServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void streamAnswerEmitsTokensAsSseChunksArriveAndStopsOnCancel() throws Exception {
-        GeminiEmbeddingProperties geminiProps = new GeminiEmbeddingProperties(
-                "test-gemini-key", "https://generativelanguage.googleapis.com/v1beta",
-                "gemini-embedding-001", 768, 50, 5000, 5000
+    void streamAnswerEmitsTokensAsNdjsonChunksArriveAndStopsOnDone() throws Exception {
+        OllamaEmbeddingProperties ollamaProps = new OllamaEmbeddingProperties(
+                "http://localhost:11434", "nomic-embed-text", 768, 50, 5000, 5000
         );
-        GeminiChatProperties chatProps = new GeminiChatProperties("gemini-3.5-flash-lite", 0.2d, 1024);
+        OllamaChatProperties chatProps = new OllamaChatProperties("llama3.2", 0.2d, 1024);
         HttpClient mockHttpClient = mock(HttpClient.class);
         HttpResponse<InputStream> mockResponse = mock(HttpResponse.class);
 
-        String ssePayload = ""
-                + "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Hello \"}]}}]}\n\n"
-                + "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"world\"}]}}]}\n\n"
-                + "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"!\"}]}}]}\n\n";
+        String ndjsonPayload = ""
+                + "{\"message\":{\"role\":\"assistant\",\"content\":\"Hello \"},\"done\":false}\n"
+                + "{\"message\":{\"role\":\"assistant\",\"content\":\"world\"},\"done\":false}\n"
+                + "{\"message\":{\"role\":\"assistant\",\"content\":\"!\"},\"done\":true}\n";
         when(mockResponse.statusCode()).thenReturn(200);
-        when(mockResponse.body()).thenReturn(new ByteArrayInputStream(ssePayload.getBytes(StandardCharsets.UTF_8)));
+        when(mockResponse.body()).thenReturn(new ByteArrayInputStream(ndjsonPayload.getBytes(StandardCharsets.UTF_8)));
         when(mockHttpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(mockResponse);
 
-        GeminiChatService streamingService = new GeminiChatService(
-                geminiProps, chatProps, RestClient.builder().build(), mockHttpClient, new ObjectMapper()
+        OllamaChatService streamingService = new OllamaChatService(
+                ollamaProps, chatProps, RestClient.builder().build(), mockHttpClient, new ObjectMapper()
         );
 
         List<String> tokens = new ArrayList<>();
@@ -135,21 +129,19 @@ class GeminiChatServiceTest {
     @Test
     @SuppressWarnings("unchecked")
     void streamAnswerMaps429ToQuotaExceededException() throws Exception {
-        GeminiEmbeddingProperties geminiProps = new GeminiEmbeddingProperties(
-                "test-gemini-key", "https://generativelanguage.googleapis.com/v1beta",
-                "gemini-embedding-001", 768, 50, 5000, 5000
+        OllamaEmbeddingProperties ollamaProps = new OllamaEmbeddingProperties(
+                "http://localhost:11434", "nomic-embed-text", 768, 50, 5000, 5000
         );
-        GeminiChatProperties chatProps = new GeminiChatProperties("gemini-3.5-flash-lite", 0.2d, 1024);
+        OllamaChatProperties chatProps = new OllamaChatProperties("llama3.2", 0.2d, 1024);
         HttpClient mockHttpClient = mock(HttpClient.class);
         HttpResponse<InputStream> mockResponse = mock(HttpResponse.class);
 
         when(mockResponse.statusCode()).thenReturn(429);
-        when(mockResponse.body()).thenReturn(new ByteArrayInputStream(
-                "{\"error\":{\"status\":\"RESOURCE_EXHAUSTED\"}}".getBytes(StandardCharsets.UTF_8)));
+        when(mockResponse.body()).thenReturn(new ByteArrayInputStream("rate limited".getBytes(StandardCharsets.UTF_8)));
         when(mockHttpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(mockResponse);
 
-        GeminiChatService streamingService = new GeminiChatService(
-                geminiProps, chatProps, RestClient.builder().build(), mockHttpClient, new ObjectMapper()
+        OllamaChatService streamingService = new OllamaChatService(
+                ollamaProps, chatProps, RestClient.builder().build(), mockHttpClient, new ObjectMapper()
         );
         PromptPayload payload = new PromptPayload("System rule", List.of(new ConversationTurn("user", "Hi")));
 

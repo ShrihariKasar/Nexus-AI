@@ -1,6 +1,6 @@
 package com.nexus.embedding.service;
 
-import com.nexus.embedding.config.GeminiEmbeddingProperties;
+import com.nexus.embedding.config.OllamaEmbeddingProperties;
 import com.nexus.embedding.exception.EmbeddingServiceException;
 import com.nexus.embedding.exception.QuotaExceededException;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,23 +15,21 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-class GeminiEmbeddingServiceTest {
+class OllamaEmbeddingServiceTest {
 
     private MockRestServiceServer mockServer;
-    private GeminiEmbeddingService service;
+    private OllamaEmbeddingService service;
 
     @BeforeEach
     void setUp() {
-        GeminiEmbeddingProperties props = new GeminiEmbeddingProperties(
-                "test-gemini-key",
-                "https://generativelanguage.googleapis.com/v1beta",
-                "gemini-embedding-001",
+        OllamaEmbeddingProperties props = new OllamaEmbeddingProperties(
+                "http://localhost:11434",
+                "nomic-embed-text",
                 3,
                 2,
                 5000,
@@ -39,15 +37,14 @@ class GeminiEmbeddingServiceTest {
         );
         RestClient.Builder builder = RestClient.builder().baseUrl(props.baseUrl());
         mockServer = MockRestServiceServer.bindTo(builder).build();
-        service = new GeminiEmbeddingService(props, builder.build());
+        service = new OllamaEmbeddingService(props, builder.build());
     }
 
     @Test
-    void embedQueryCallsGeminiEmbedContentWithApiKeyHeader() {
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent"))
+    void embedQueryCallsOllamaEmbedEndpoint() {
+        mockServer.expect(requestTo("http://localhost:11434/api/embed"))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(header("x-goog-api-key", "test-gemini-key"))
-                .andRespond(withSuccess("{\"embedding\":{\"values\":[0.1,0.2,0.3]}}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess("{\"embeddings\":[[0.1,0.2,0.3]]}", MediaType.APPLICATION_JSON));
 
         float[] vector = service.embedQuery("semantic search query");
 
@@ -56,17 +53,17 @@ class GeminiEmbeddingServiceTest {
     }
 
     @Test
-    void embedDocumentsBatchesRequestsViaBatchEmbedContents() {
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents"))
+    void embedDocumentsBatchesRequestsViaOllamaEmbed() {
+        mockServer.expect(requestTo("http://localhost:11434/api/embed"))
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(withSuccess(
-                        "{\"embeddings\":[{\"values\":[0.1,0.2,0.3]},{\"values\":[0.4,0.5,0.6]}]}",
+                        "{\"embeddings\":[[0.1,0.2,0.3],[0.4,0.5,0.6]]}",
                         MediaType.APPLICATION_JSON));
 
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents"))
+        mockServer.expect(requestTo("http://localhost:11434/api/embed"))
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(withSuccess(
-                        "{\"embeddings\":[{\"values\":[0.7,0.8,0.9]}]}",
+                        "{\"embeddings\":[[0.7,0.8,0.9]]}",
                         MediaType.APPLICATION_JSON));
 
         List<float[]> vectors = service.embedDocuments(List.of("chunk 1", "chunk 2", "chunk 3"));
@@ -77,21 +74,19 @@ class GeminiEmbeddingServiceTest {
     }
 
     @Test
-    void quotaExceededThrowsNonRetryableQuotaExceptionWithoutRetrying() {
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent"))
-                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body("{\"error\":{\"status\":\"RESOURCE_EXHAUSTED\",\"message\":\"Quota exceeded\"}}"));
+    void rateLimitThrowsNonRetryableQuotaException() {
+        mockServer.expect(requestTo("http://localhost:11434/api/embed"))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
         assertThatThrownBy(() -> service.embedQuery("quota test"))
                 .isInstanceOf(QuotaExceededException.class)
-                .hasMessageContaining("quota exceeded");
+                .hasMessageContaining("rate limit");
         mockServer.verify();
     }
 
     @Test
     void serverErrorThrowsRetryableEmbeddingException() {
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent"))
+        mockServer.expect(requestTo("http://localhost:11434/api/embed"))
                 .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
 
         assertThatThrownBy(() -> service.embedQuery("transient error"))
@@ -101,14 +96,16 @@ class GeminiEmbeddingServiceTest {
     }
 
     @Test
-    void blankApiKeyThrowsNonRetryableException() {
-        GeminiEmbeddingProperties props = new GeminiEmbeddingProperties(
-                "", "https://generativelanguage.googleapis.com/v1beta", "gemini-embedding-001", 3, 2, 5000, 5000
-        );
-        GeminiEmbeddingService unconfigured = new GeminiEmbeddingService(props, RestClient.builder().build());
+    void missingModelThrowsNonRetryableExceptionWithPullHint() {
+        mockServer.expect(requestTo("http://localhost:11434/api/embed"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
 
-        assertThatThrownBy(() -> unconfigured.embedQuery("hello"))
+        assertThatThrownBy(() -> service.embedQuery("hello"))
                 .isInstanceOf(EmbeddingServiceException.class)
-                .satisfies(ex -> assertThat(((EmbeddingServiceException) ex).isRetryable()).isFalse());
+                .satisfies(ex -> {
+                    assertThat(((EmbeddingServiceException) ex).isRetryable()).isFalse();
+                    assertThat(ex.getMessage()).contains("ollama pull nomic-embed-text");
+                });
+        mockServer.verify();
     }
 }

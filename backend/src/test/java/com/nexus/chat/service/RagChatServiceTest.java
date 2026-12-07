@@ -31,7 +31,7 @@ class RagChatServiceTest {
     @Mock
     private RagRetrievalService retrievalService;
     @Mock
-    private GeminiChatService geminiChatService;
+    private OllamaChatService ollamaChatService;
     @Mock
     private ChatMessageRepository chatMessageRepository;
 
@@ -44,7 +44,7 @@ class RagChatServiceTest {
         ragChatService = new RagChatService(
                 retrievalService,
                 new RagPromptBuilder(),
-                geminiChatService,
+                ollamaChatService,
                 new CitationService(),
                 chatMessageRepository,
                 new RagProperties(5, 0.35d, 2)
@@ -66,7 +66,7 @@ class RagChatServiceTest {
 
         assertThat(answer.answer()).isEqualTo(RagChatService.NO_CONTEXT_RESPONSE);
         assertThat(answer.sources()).isEmpty();
-        verify(geminiChatService, never()).generateAnswer(any());
+        verify(ollamaChatService, never()).generateAnswer(any());
     }
 
     @Test
@@ -85,7 +85,7 @@ class RagChatServiceTest {
                         new ChatMessage(conversation, ChatMessageRole.ASSISTANT, "Old reply 1"),
                         new ChatMessage(conversation, ChatMessageRole.USER, "Recent turn 2")
                 ));
-        when(geminiChatService.generateAnswer(any()))
+        when(ollamaChatService.generateAnswer(any()))
                 .thenReturn("Queue uses offer(x) to add elements [DS.pdf, Page 3].");
 
         RagChatService.RagAnswer answer = ragChatService.generateGroundedAnswer(
@@ -100,7 +100,7 @@ class RagChatServiceTest {
 
         ArgumentCaptor<RagPromptBuilder.PromptPayload> promptCaptor =
                 ArgumentCaptor.forClass(RagPromptBuilder.PromptPayload.class);
-        verify(geminiChatService).generateAnswer(promptCaptor.capture());
+        verify(ollamaChatService).generateAnswer(promptCaptor.capture());
         // historyLimit=2 keeps last 2 historical turns + 1 current turn = 3 turns
         assertThat(promptCaptor.getValue().turns()).hasSize(3);
         assertThat(promptCaptor.getValue().turns().get(0).text()).isEqualTo("Old reply 1");
@@ -118,7 +118,7 @@ class RagChatServiceTest {
                 )));
         when(chatMessageRepository.findAllByConversationIdOrderByCreatedAtAsc(conversation.getId()))
                 .thenReturn(List.of());
-        when(geminiChatService.generateAnswer(any()))
+        when(ollamaChatService.generateAnswer(any()))
                 .thenReturn("MFA is required for all users [Policy.pdf, Page 1].\n```javascript\nconsole.log('leak');\n```");
 
         RagChatService.RagAnswer answer = ragChatService.generateGroundedAnswer(

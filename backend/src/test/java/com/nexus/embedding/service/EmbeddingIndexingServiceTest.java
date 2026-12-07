@@ -73,7 +73,7 @@ class EmbeddingIndexingServiceTest {
         chunk2 = new DocumentChunk(document, 1, "Second chunk content", 4, 1, Map.of());
         ReflectionTestUtils.setField(chunk2, "id", UUID.randomUUID());
 
-        lenient().when(embeddingService.getModelName()).thenReturn("gemini-embedding-001");
+        lenient().when(embeddingService.getModelName()).thenReturn("nomic-embed-text");
         lenient().when(transactionTemplate.execute(any())).thenAnswer(inv -> {
             TransactionCallback<?> cb = inv.getArgument(0);
             return cb.doInTransaction(null);
@@ -90,7 +90,7 @@ class EmbeddingIndexingServiceTest {
         when(documentRepository.findByIdWithKnowledgeBaseAndUser(document.getId())).thenReturn(Optional.of(document));
         when(documentRepository.findById(document.getId())).thenReturn(Optional.of(document));
         when(chunkRepository.findAllByDocumentIdOrderByChunkIndexAsc(document.getId())).thenReturn(List.of(chunk1, chunk2));
-        when(vectorStoreService.findEmbeddedChunkIdsByDocumentId(document.getId(), "gemini-embedding-001"))
+        when(vectorStoreService.findEmbeddedChunkIdsByDocumentId(document.getId(), "nomic-embed-text"))
                 .thenReturn(Set.of());
         when(embeddingService.embedDocuments(List.of("First chunk content", "Second chunk content")))
                 .thenReturn(List.of(new float[]{0.1f, 0.2f}, new float[]{0.3f, 0.4f}));
@@ -101,7 +101,7 @@ class EmbeddingIndexingServiceTest {
         assertThat(result.newlyEmbeddedChunks()).isEqualTo(2);
         assertThat(document.getStatus()).isEqualTo(DocumentStatus.INDEXED);
         verify(vectorStoreService).upsertChunkEmbeddings(
-                eq(document.getId()), eq(document.getKnowledgeBase().getId()), eq("gemini-embedding-001"), any()
+                eq(document.getId()), eq(document.getKnowledgeBase().getId()), eq("nomic-embed-text"), any()
         );
     }
 
@@ -110,7 +110,7 @@ class EmbeddingIndexingServiceTest {
         when(documentRepository.findByIdWithKnowledgeBaseAndUser(document.getId())).thenReturn(Optional.of(document));
         when(documentRepository.findById(document.getId())).thenReturn(Optional.of(document));
         when(chunkRepository.findAllByDocumentIdOrderByChunkIndexAsc(document.getId())).thenReturn(List.of(chunk1, chunk2));
-        when(vectorStoreService.findEmbeddedChunkIdsByDocumentId(document.getId(), "gemini-embedding-001"))
+        when(vectorStoreService.findEmbeddedChunkIdsByDocumentId(document.getId(), "nomic-embed-text"))
                 .thenReturn(Set.of(chunk1.getId(), chunk2.getId()));
 
         EmbeddingIndexingService.IndexingResult result = indexingService.indexDocument(document.getId(), false);
@@ -125,7 +125,7 @@ class EmbeddingIndexingServiceTest {
     void quotaExceededKeepsDocumentInProcessedStatus() {
         when(documentRepository.findByIdWithKnowledgeBaseAndUser(document.getId())).thenReturn(Optional.of(document));
         when(chunkRepository.findAllByDocumentIdOrderByChunkIndexAsc(document.getId())).thenReturn(List.of(chunk1));
-        when(vectorStoreService.findEmbeddedChunkIdsByDocumentId(document.getId(), "gemini-embedding-001"))
+        when(vectorStoreService.findEmbeddedChunkIdsByDocumentId(document.getId(), "nomic-embed-text"))
                 .thenReturn(Set.of());
         when(embeddingService.embedDocuments(any())).thenThrow(new QuotaExceededException("Quota exceeded"));
 

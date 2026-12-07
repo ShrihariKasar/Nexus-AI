@@ -56,7 +56,7 @@ public class ChatService {
     private final RagRetrievalService ragRetrievalService;
     private final RagChatService ragChatService;
     private final RagPromptBuilder promptBuilder;
-    private final GeminiChatService geminiChatService;
+    private final OllamaChatService ollamaChatService;
     private final CitationService citationService;
     private final RagProperties ragProperties;
     private final TransactionTemplate transactionTemplate;
@@ -77,7 +77,7 @@ public class ChatService {
             RagRetrievalService ragRetrievalService,
             RagChatService ragChatService,
             RagPromptBuilder promptBuilder,
-            GeminiChatService geminiChatService,
+            OllamaChatService ollamaChatService,
             CitationService citationService,
             RagProperties ragProperties,
             TransactionTemplate transactionTemplate
@@ -89,7 +89,7 @@ public class ChatService {
         this.ragRetrievalService = ragRetrievalService;
         this.ragChatService = ragChatService;
         this.promptBuilder = promptBuilder;
-        this.geminiChatService = geminiChatService;
+        this.ollamaChatService = ollamaChatService;
         this.citationService = citationService;
         this.ragProperties = ragProperties;
         this.transactionTemplate = transactionTemplate;
@@ -306,7 +306,7 @@ public class ChatService {
                 ResponseSanitizer.StreamingFilter streamingFilter = new ResponseSanitizer.StreamingFilter(
                         token -> sendSseEvent(emitter, "token", Map.of("text", token), cancelled)
                 );
-                String rawAnswer = geminiChatService.streamAnswer(
+                String rawAnswer = ollamaChatService.streamAnswer(
                         prompt,
                         streamingFilter::accept,
                         cancelled::get
