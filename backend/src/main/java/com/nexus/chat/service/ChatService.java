@@ -303,11 +303,16 @@ public class ChatService {
                         "stage", "generating"
                 ), cancelled);
 
-                String fullAnswer = geminiChatService.streamAnswer(
+                ResponseSanitizer.StreamingFilter streamingFilter = new ResponseSanitizer.StreamingFilter(
+                        token -> sendSseEvent(emitter, "token", Map.of("text", token), cancelled)
+                );
+                String rawAnswer = geminiChatService.streamAnswer(
                         prompt,
-                        token -> sendSseEvent(emitter, "token", Map.of("text", token), cancelled),
+                        streamingFilter::accept,
                         cancelled::get
                 );
+                streamingFilter.flush();
+                String fullAnswer = ResponseSanitizer.sanitize(rawAnswer);
 
                 if (cancelled.get()) {
                     return;

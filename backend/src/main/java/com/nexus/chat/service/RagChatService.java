@@ -59,7 +59,8 @@ public class RagChatService {
 
         List<ChatMessage> recentHistory = loadRecentHistory(conversation.getId(), ragProperties.historyLimit());
         PromptPayload prompt = promptBuilder.build(recentHistory, retrievedChunks, userQuestion);
-        String answer = geminiChatService.generateAnswer(prompt);
+        String rawAnswer = geminiChatService.generateAnswer(prompt);
+        String answer = ResponseSanitizer.sanitize(rawAnswer);
         List<ChatDto.SourceReference> citations = citationService.buildCitations(retrievedChunks);
 
         return new RagAnswer(answer, citations);

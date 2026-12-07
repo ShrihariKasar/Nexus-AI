@@ -105,4 +105,26 @@ class RagChatServiceTest {
         assertThat(promptCaptor.getValue().turns()).hasSize(3);
         assertThat(promptCaptor.getValue().turns().get(0).text()).isEqualTo("Old reply 1");
     }
+
+    @Test
+    void sanitizesJavaScriptCodeBlocksFromGeneratedAnswer() {
+        UUID docId = UUID.randomUUID();
+        UUID chunkId = UUID.randomUUID();
+        UUID kbId = UUID.randomUUID();
+
+        when(retrievalService.retrieve(userId, kbId, "What is the policy?"))
+                .thenReturn(List.of(new SemanticSearchHit(
+                        docId, "Policy.pdf", chunkId, "Policy requires MFA.", 1, 0.95d, kbId
+                )));
+        when(chatMessageRepository.findAllByConversationIdOrderByCreatedAtAsc(conversation.getId()))
+                .thenReturn(List.of());
+        when(geminiChatService.generateAnswer(any()))
+                .thenReturn("MFA is required for all users [Policy.pdf, Page 1].\n```javascript\nconsole.log('leak');\n```");
+
+        RagChatService.RagAnswer answer = ragChatService.generateGroundedAnswer(
+                userId, conversation, kbId, "What is the policy?"
+        );
+
+        assertThat(answer.answer()).isEqualTo("MFA is required for all users [Policy.pdf, Page 1].");
+    }
 }
